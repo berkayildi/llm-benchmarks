@@ -2,16 +2,7 @@
 
 Benchmark datasets and results evaluating LLMs across providers on quality, latency, and cost.
 
-See [LLMShot](https://llmshot.vercel.app) for the canonical interactive view of the data.
-
-```mermaid
-flowchart LR
-    A[mcp-content-pipeline<br/>generation dataset] --> C
-    B[mcp-llm-eval<br/>generation + retrieval datasets] --> C
-    C[mcp-llm-eval<br/>engine] --> D[llm-benchmarks<br/>JSON artifacts]
-    D --> E[GitHub Pages]
-    E --> F[LLMShot<br/>dashboard]
-```
+Static snapshot of past benchmark runs, served via GitHub Pages. No new runs are planned. Files are plain JSON with no build step.
 
 ## Domains
 
@@ -34,14 +25,10 @@ Headline finding: Google embeddings beat BM25 on recall (+5pts) and nDCG (+4pts)
 
 ## Data sources
 
-Each benchmark's dataset is defined in the repo that consumes the model being tested. The dataset lives with the use case it represents — so the benchmark reflects real production requirements, not synthetic prompts.
-
-- **Real-Time Inference** — latency-critical streaming use cases. Dataset is private and use-case-specific.
-- **Eval Gates** — [mcp-llm-eval](https://github.com/berkayildi/mcp-llm-eval)'s own factual/reasoning/summarization dataset, used to dogfood the evaluation engine.
-- **Content Pipeline** — [mcp-content-pipeline](https://github.com/berkayildi/mcp-content-pipeline)'s YouTube transcript and X feed digest prompts, taken from the production MCP server's real tool contracts.
-- **Retrieval & RAG** — [mcp-llm-eval](https://github.com/berkayildi/mcp-llm-eval)'s own AWS documentation corpus (60 chunks across 8 services). 20 labelled queries with `relevant_chunk_ids` ground truth, mix of single-chunk lookup, multi-chunk synthesis, and cross-service reasoning.
-
-This separation — engine in mcp-llm-eval, datasets in the consuming repos — means each team defines their own quality bar for their specific task.
+- **Real-Time Inference**: latency-critical streaming use cases. The dataset is private.
+- **Eval Gates**: factual, reasoning and summarization prompts.
+- **Content Pipeline**: YouTube transcript and X feed digest prompts.
+- **Retrieval & RAG**: an AWS documentation corpus (60 chunks across 8 services) with 20 labelled queries. `retrieval/azure-*` holds runs against a UK regulatory corpus (FCA and HMRC) on Azure AI Search, with history in `retrieval/history/`.
 
 ## Structure
 
@@ -55,6 +42,9 @@ This separation — engine in mcp-llm-eval, datasets in the consuming repos — 
 │   ├── content-pipeline-summary.json
 │   └── content-pipeline-benchmark.json
 └── retrieval/
+    ├── azure-summary.json              # Azure AI Search run summary
+    ├── azure-benchmark.json            # Azure AI Search run per-query
+    ├── history/                        # Timestamped Azure runs
     ├── eval-gates-rag-summary.json     # BM25 baseline summary
     ├── eval-gates-rag-benchmark.json   # BM25 baseline per-query
     ├── embeddings-summary.json         # Embeddings comparison summary
@@ -63,7 +53,7 @@ This separation — engine in mcp-llm-eval, datasets in the consuming repos — 
 
 ## Methodology
 
-- Evaluation engine: [![mcp-llm-eval](https://img.shields.io/pypi/v/mcp-llm-eval?label=mcp-llm-eval&color=blue&style=flat-square)](https://pypi.org/project/mcp-llm-eval/)
+- Evaluation engine: `mcp-llm-eval` (PyPI)
 - `max_output_tokens`: 2048 across all providers
 - Gemini 2.5 Flash: thinking disabled (`thinking_budget=0`) for benchmark parity
 - Judge model: `gpt-4o-mini`, scoring faithfulness and relevance (0-1)
@@ -71,11 +61,6 @@ This separation — engine in mcp-llm-eval, datasets in the consuming repos — 
 - RAG quality is scored on two LLM-as-judge axes: `context_relevance` (per-chunk relevance to the query) and `citation_faithfulness` (whether the generated answer is supported by retrieved chunks). Both judges produce 1-5 integer scores, normalised to 0-1 floats internally.
 - Retrieval latency is timed per-query and reported as p50 and p95. BM25 in-memory typically lands in single-digit milliseconds.
 - Embedding-based retrieval (v0.7.0+): three adapters benchmarked alongside BM25 — OpenAI text-embedding-3-small (1536 dims, $0.02/Mtok), OpenAI text-embedding-3-large (3072 dims, $0.13/Mtok), Google gemini-embedding-001 (3072 dims, $0.15/Mtok). Corpus embeddings cached on disk, deterministic L2-normalized cosine similarity, deterministic tie-breaking.
-
-## Evaluation tools
-
-- [mcp-llm-eval](https://github.com/berkayildi/mcp-llm-eval) — MCP server + CLI for running evaluations and enforcing quality gates in CI/CD
-- [LLMShot](https://github.com/berkayildi/llmshot) — Benchmark visualization dashboard
 
 ## License
 
