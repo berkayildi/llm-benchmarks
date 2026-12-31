@@ -53,7 +53,6 @@ Headline finding: Google embeddings beat BM25 on recall (+5pts) and nDCG (+4pts)
 
 ## Methodology
 
-- Evaluation engine: `mcp-llm-eval` (PyPI)
 - `max_output_tokens`: 2048 across all providers
 - Gemini 2.5 Flash: thinking disabled (`thinking_budget=0`) for benchmark parity
 - Judge model: `gpt-4o-mini`, scoring faithfulness and relevance (0-1)
